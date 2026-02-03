@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Timing Game - Can You Beat the Market?</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8edf2 100%);
+            color: #2c3e50;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+        }
+
+        /* Header Section */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .character-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .avatar {
+            flex-shrink: 0;
+        }
+
+        .message-bubble {
+            background: #f8f9fa;
+            padding: 12px 20px;
+            border-radius: 20px;
+            border: 2px solid #e9ecef;
+            position: relative;
+            max-width: 300px;
+        }
+
+        .message-bubble::before {
+            content: '';
+            position: absolute;
+            left: -10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-top: 10px solid transparent;
+            border-bottom: 10px solid transparent;
+            border-right: 10px solid #e9ecef;
+        }
+
+        .message-bubble::after {
+            content: '';
+            position: absolute;
+            left: -7px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+            border-right: 8px solid #f8f9fa;
+        }
+
+        .message-bubble p {
+            font-size: 16px;
+            font-weight: 500;
+            color: #495057;
+        }
+
+        .balance-section {
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .balance-label {
+            font-size: 14px;
+            color: #6c757d;
+            margin-bottom: 5px;
+        }
+
+        .balance-amount {
+            font-size: 32px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-buy {
+            background: #9b59b6;
+            color: white;
+        }
+
+        .btn-buy:hover:not(:disabled) {
+            background: #8e44ad;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(155, 89, 182, 0.4);
+        }
+
+        .btn-sell {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-sell:hover:not(:disabled) {
+            background: #c0392b;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(231, 76, 60, 0.4);
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+            padding: 15px 40px;
+            font-size: 18px;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.4);
+        }
+
+        /* Chart Section */
+        .chart-container {
+            background: #fafbfc;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+            height: 500px;
+            position: relative;
+        }
+
+        #marketChart {
+            width: 100% !important;
+            height: 460px !important;
+        }
+
+        /* Game Status */
+        .game-status {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .status-item {
+            text-align: center;
+        }
+
+        .status-label {
+            display: block;
+            font-size: 14px;
+            color: #6c757d;
+            margin-bottom: 5px;
+        }
+
+        .status-value {
+            display: block;
+            font-size: 18px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        /* Game Info */
+        .game-info {
+            background: #fff9e6;
+            border-left: 4px solid #ffc107;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .game-info h2 {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+
+        .game-info ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .game-info li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+            color: #495057;
+        }
+
+        .game-info li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: #ffc107;
+            font-weight: bold;
+        }
+
+        .game-info strong {
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal.show {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            max-width: 900px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        .modal-content h2 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .full-chart-container {
+            background: #fafbfc;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 30px 0;
+            height: 300px;
+            position: relative;
+        }
+
+        .full-chart-container h3 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        #fullPeriodChart {
+            width: 100% !important;
+            height: 250px !important;
+        }
+
+        .period-info {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        #result-content {
+            margin-bottom: 30px;
+            line-height: 1.8;
+        }
+
+        #result-content .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        #result-content .result-row:last-child {
+            border-bottom: none;
+            font-weight: 700;
+            font-size: 20px;
+            color: #2c3e50;
+            margin-top: 10px;
+            padding-top: 20px;
+            border-top: 2px solid #dee2e6;
+        }
+
+        #result-content .result-label {
+            color: #6c757d;
+        }
+
+        #result-content .result-value {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        #result-content .positive {
+            color: #27ae60;
+        }
+
+        #result-content .negative {
+            color: #e74c3c;
+        }
+
+        .modal-content .btn {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .game-header {
+                flex-direction: column;
+            }
+
+            .balance-section {
+                text-align: left;
+                width: 100%;
+            }
+
+            .action-buttons {
+                justify-content: flex-start;
+            }
+
+            .balance-amount {
+                font-size: 24px;
+            }
+
+            .chart-container {
+                height: 400px;
+                padding: 10px;
+            }
+
+            .game-status {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .status-item {
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header Section -->
+        <header class="game-header">
+            <div class="character-section">
+                <div class="avatar">
+                    <svg width="60" height="60" viewBox="0 0 60 60">
+                        <circle cx="30" cy="30" r="28" fill="#2c3e50"/>
+                        <circle cx="30" cy="25" r="10" fill="#ecf0f1"/>
+                        <circle cx="30" cy="50" r="15" fill="#ecf0f1"/>
+                        <rect x="20" y="20" width="20" height="3" fill="#2c3e50" rx="1.5"/>
+                        <circle cx="25" cy="24" r="2" fill="#2c3e50"/>
+                        <circle cx="35" cy="24" r="2" fill="#2c3e50"/>
+                    </svg>
+                </div>
+                <div class="message-bubble">
+                    <p id="character-message">Aren't you nervous?</p>
+                </div>
+            </div>
+            
+            <div class="balance-section">
+                <p class="balance-label">Your account has a balance of</p>
+                <p class="balance-amount" id="balance-amount">$10,000</p>
+                <div class="action-buttons">
+                    <button id="sell-btn" class="btn btn-sell">Sell!</button>
+                    <button id="buy-btn" class="btn btn-buy" disabled>Buy!</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Chart Section -->
+        <div class="chart-container">
+            <canvas id="marketChart"></canvas>
+        </div>
+
+        <!-- Game Status -->
+        <div class="game-status">
+            <div class="status-item">
+                <span class="status-label">시작 금액:</span>
+                <span class="status-value">$10,000</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">투자 상태:</span>
+                <span class="status-value" id="investment-status">투자 중</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">거래 가능:</span>
+                <span class="status-value" id="trades-left">Sell 1회, Buy 0회</span>
+            </div>
+        </div>
+
+        <!-- Game Info -->
+        <div class="game-info">
+            <h2>게임 규칙</h2>
+            <ul>
+                <li>$10,000로 시작하여 S&P 500에 투자합니다</li>
+                <li><strong>Sell</strong>과 <strong>Buy</strong>를 각각 1번씩만 할 수 있습니다</li>
+                <li>하락장을 피하고 상승장에 다시 진입하여 수익을 극대화하세요</li>
+                <li>차트는 실제 S&P 500의 무작위 10년 구간을 보여줍니다</li>
+                <li>Matt Phillips가 당신의 판단에 대해 논평할 것입니다</li>
+            </ul>
+        </div>
+
+        <!-- Result Modal -->
+        <div id="result-modal" class="modal">
+            <div class="modal-content">
+                <h2>게임 종료!</h2>
+                <div id="result-content"></div>
+                
+                <!-- Full Period Chart -->
+                <div class="full-chart-container">
+                    <h3>전체 10년 구간</h3>
+                    <canvas id="fullPeriodChart"></canvas>
+                    <div class="period-info" id="period-info"></div>
+                </div>
+                
+                <button id="restart-btn" class="btn btn-primary">다시 도전하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // S&P 500 historical data patterns (approximated from real historical periods)
+        // Multiple 10-year periods with different characteristics
+
+        const historicalPeriods = [
+            {
+                name: "2000-2010 (Dot-com Bubble & Financial Crisis)",
+                data: [
+                    100, 95, 90, 85, 82, 78, 70, 65, 62, 58, 55, 52, 50, 48, 46, 45, 44, 42, 40, 38,
+                    40, 42, 45, 48, 52, 55, 58, 62, 65, 68, 72, 75, 78, 82, 85, 88, 90, 92, 94, 96,
+                    98, 100, 102, 105, 108, 110, 112, 115, 118, 120, 122, 124, 126, 128, 130, 132, 135, 138, 140, 142,
+                    145, 148, 150, 152, 155, 158, 160, 162, 165, 168, 170, 172, 175, 170, 165, 160, 155, 150, 145, 140,
+                    135, 130, 125, 120, 115, 110, 105, 100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 48, 46,
+                    44, 42, 40, 38, 36, 35, 34, 33, 32, 31, 30, 32, 34, 36, 38, 40, 42, 45, 48, 52
+                ]
+            },
+            {
+                name: "2009-2019 (Great Bull Run)",
+                data: [
+                    100, 102, 105, 108, 110, 112, 115, 118, 120, 122, 125, 128, 130, 132, 135, 138, 140, 142, 145, 148,
+                    150, 152, 155, 158, 160, 162, 165, 168, 170, 172, 175, 178, 180, 182, 185, 188, 190, 192, 195, 198,
+                    200, 202, 205, 208, 210, 212, 215, 218, 220, 222, 225, 228, 230, 232, 235, 238, 240, 242, 245, 248,
+                    250, 252, 255, 258, 260, 262, 265, 268, 270, 272, 275, 278, 280, 282, 285, 288, 290, 292, 295, 298,
+                    300, 302, 305, 308, 310, 312, 315, 318, 320, 322, 325, 328, 330, 332, 335, 338, 340, 342, 345, 348,
+                    350, 352, 355, 358, 360, 362, 365, 368, 370, 372, 375, 378, 380, 382, 385, 388, 390, 392, 395, 398
+                ]
+            },
+            {
+                name: "1973-1983 (Stagflation Era)",
+                data: [
+                    100, 95, 90, 88, 86, 84, 82, 80, 78, 76, 75, 74, 72, 70, 68, 66, 65, 64, 62, 60,
+                    58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 48, 47, 46, 45, 44, 43, 42, 41, 40, 42,
+                    44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82,
+                    84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120, 122,
+                    124, 126, 128, 130, 132, 134, 136, 138, 140, 142, 144, 146, 148, 150, 152, 154, 156, 158, 160, 162,
+                    164, 166, 168, 170, 172, 174, 176, 178, 180, 182, 184, 186, 188, 190, 192, 194, 196, 198, 200, 202
+                ]
+            },
+            {
+                name: "1987-1997 (Black Monday Recovery)",
+                data: [
+                    100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120, 122, 124, 126, 128, 130, 132, 134, 136, 138,
+                    140, 142, 144, 146, 148, 150, 145, 140, 135, 130, 125, 120, 115, 110, 105, 100, 95, 90, 85, 80,
+                    85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160, 165, 170, 175, 180,
+                    185, 190, 195, 200, 205, 210, 215, 220, 225, 230, 235, 240, 245, 250, 255, 260, 265, 270, 275, 280,
+                    285, 290, 295, 300, 305, 310, 315, 320, 325, 330, 335, 340, 345, 350, 355, 360, 365, 370, 375, 380,
+                    385, 390, 395, 400, 405, 410, 415, 420, 425, 430, 435, 440, 445, 450, 455, 460, 465, 470, 475, 480
+                ]
+            },
+            {
+                name: "2020-2030 (Pandemic & Recovery)",
+                data: [
+                    100, 98, 96, 94, 92, 90, 88, 86, 84, 82, 80, 78, 76, 74, 72, 70, 68, 66, 64, 62,
+                    65, 68, 72, 76, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155,
+                    160, 165, 170, 175, 180, 185, 190, 195, 200, 205, 210, 215, 220, 225, 230, 235, 240, 245, 250, 255,
+                    260, 265, 270, 275, 280, 285, 290, 295, 300, 305, 310, 315, 320, 325, 330, 335, 340, 345, 350, 355,
+                    360, 365, 370, 375, 380, 385, 390, 395, 400, 405, 410, 415, 420, 425, 430, 435, 440, 445, 450, 455,
+                    460, 465, 470, 475, 480, 485, 490, 495, 500, 505, 510, 515, 520, 525, 530, 535, 540, 545, 550, 555
+                ]
+            }
+        ];
+
+        // Matt Phillips' taunting messages
+        const mattMessages = {
+            nervous: [
+                "Aren't you nervous?",
+                "시장이 불안정해 보이지 않나요?",
+                "지금이 나갈 타이밍 아닐까요?",
+                "두려움은 현명한 투자자의 친구입니다."
+            ],
+            rising: [
+                "보세요! 계속 올라가고 있어요!",
+                "이 기회를 놓치고 있어요!",
+                "역사상 가장 긴 상승장입니다!",
+                "당신은 외부에 있는데 파티는 계속되고 있어요.",
+                "시장은 기다려주지 않습니다!"
+            ],
+            falling: [
+                "흠... 좋은 타이밍이었나요?",
+                "하락장은 언제나 일시적입니다... 아니면 영구적일까요?",
+                "당황하지 마세요. 이건 '조정'일 뿐입니다.",
+                "바닥은 어디일까요?"
+            ],
+            sold: [
+                "현금으로 돌아왔군요. 안전하다고 느끼시나요?",
+                "팔았군요! 이제 언제 다시 들어갈지가 문제네요.",
+                "시장 타이밍의 달인이시군요... 정말로?",
+                "좋아요, 이제 더 낮은 가격에 다시 사기만 하면 됩니다!"
+            ],
+            bought: [
+                "다시 투자했군요! 용감하네요.",
+                "이게 바닥이길 바래봅시다!",
+                "완벽한 타이밍... 이었으면 좋겠네요.",
+                "자, 이제 앉아서 지켜봅시다."
+            ],
+            final_good: [
+                "대단하네요! 당신이 옳았습니다.",
+                "축하합니다! 시장을 이기셨네요!",
+                "놀라운 타이밍입니다!",
+                "당신은 진짜 워렌 버핏이군요!"
+            ],
+            final_bad: [
+                "음... 그냥 가만히 있었으면 더 좋았을 텐데요.",
+                "시장 타이밍은 어렵습니다, 그렇죠?",
+                "다음엔 더 잘하실 거예요... 아마도?",
+                "가만히 있는 것(Buy & Hold)이 최선인 이유입니다.",
+                "적어도 배웠잖아요!"
+            ]
+        };
+
+        // Get random historical period
+        function getRandomPeriod() {
+            const randomIndex = Math.floor(Math.random() * historicalPeriods.length);
+            return historicalPeriods[randomIndex];
+        }
+
+        // Get random message from category
+        function getRandomMessage(category) {
+            const messages = mattMessages[category];
+            return messages[Math.floor(Math.random() * messages.length)];
+        }
+
+        // Game State
+        let gameState = {
+            currentPeriod: null,
+            currentIndex: 0,
+            isInvested: true,
+            hasSold: false,
+            hasBought: false,
+            sellPrice: null,
+            buyPrice: null,
+            balance: 10000,
+            shares: 100, // Starting with 100 shares at price 100
+            animationInterval: null,
+            chart: null,
+            fullChart: null,
+            isAnimating: true
+        };
+
+        // Initialize game
+        function initGame() {
+            console.log('Initializing game...');
+            
+            gameState.currentPeriod = getRandomPeriod();
+            console.log('Selected period:', gameState.currentPeriod.name);
+            
+            gameState.currentIndex = 0;
+            gameState.isInvested = true;
+            gameState.hasSold = false;
+            gameState.hasBought = false;
+            gameState.sellPrice = null;
+            gameState.buyPrice = null;
+            gameState.balance = 10000;
+            gameState.shares = 100;
+            gameState.isAnimating = true;
+            
+            updateUI();
+            createChart();
+            
+            // Small delay before starting animation to ensure chart is ready
+            setTimeout(() => {
+                startAnimation();
+                updateMessage(getRandomMessage('nervous'));
+            }, 100);
+        }
+
+        // Create chart
+        function createChart() {
+            const canvas = document.getElementById('marketChart');
+            if (!canvas) {
+                console.error('Canvas element not found');
+                return;
+            }
+            
+            const ctx = canvas.getContext('2d');
+            
+            if (gameState.chart) {
+                gameState.chart.destroy();
+            }
+            
+            gameState.chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'S&P 500 Index',
+                        data: [],
+                        borderColor: '#7c3aed',
+                        backgroundColor: 'rgba(124, 58, 237, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        pointHoverBackgroundColor: '#7c3aed',
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            callbacks: {
+                                label: function(context) {
+                                    return '가격: ' + context.parsed.y.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            display: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toFixed(0);
+                                }
+                            },
+                            beginAtZero: false
+                        }
+                    }
+                }
+            });
+            
+            console.log('Chart created successfully');
+        }
+
+        // Start animation
+        function startAnimation() {
+            if (gameState.animationInterval) {
+                clearInterval(gameState.animationInterval);
+            }
+            
+            console.log('Starting animation with', gameState.currentPeriod.data.length, 'data points');
+            
+            gameState.animationInterval = setInterval(() => {
+                if (gameState.currentIndex < gameState.currentPeriod.data.length) {
+                    updateChart();
+                    gameState.currentIndex++;
+                    
+                    // Update messages periodically
+                    if (gameState.currentIndex % 20 === 0) {
+                        updateRandomMessage();
+                    }
+                    
+                    // Check if game ended
+                    if (gameState.currentIndex >= gameState.currentPeriod.data.length) {
+                        endGame();
+                    }
+                }
+            }, 150); // Update every 150ms for better visibility
+        }
+
+        // Update chart with new data point
+        function updateChart() {
+            const currentPrice = gameState.currentPeriod.data[gameState.currentIndex];
+            
+            gameState.chart.data.labels.push(gameState.currentIndex);
+            gameState.chart.data.datasets[0].data.push(currentPrice);
+            
+            // Update Y-axis range dynamically
+            const allPrices = gameState.chart.data.datasets[0].data;
+            const minPrice = Math.min(...allPrices);
+            const maxPrice = Math.max(...allPrices);
+            const padding = (maxPrice - minPrice) * 0.1;
+            
+            gameState.chart.options.scales.y.min = Math.floor(minPrice - padding);
+            gameState.chart.options.scales.y.max = Math.ceil(maxPrice + padding);
+            
+            gameState.chart.update('none');
+            
+            // Update balance
+            if (gameState.isInvested) {
+                gameState.balance = gameState.shares * currentPrice;
+            }
+            
+            updateUI();
+        }
+
+        // Update UI
+        function updateUI() {
+            // Update balance
+            document.getElementById('balance-amount').textContent = 
+                '$' + gameState.balance.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            
+            // Update investment status
+            const statusText = gameState.isInvested ? '투자 중' : '현금 보유';
+            document.getElementById('investment-status').textContent = statusText;
+            document.getElementById('investment-status').style.color = 
+                gameState.isInvested ? '#27ae60' : '#e74c3c';
+            
+            // Update trades left
+            const sellText = gameState.hasSold ? '0회' : '1회';
+            const buyText = gameState.hasBought ? '0회' : '1회';
+            document.getElementById('trades-left').textContent = 
+                `Sell ${sellText}, Buy ${buyText}`;
+            
+            // Update buttons
+            const sellBtn = document.getElementById('sell-btn');
+            const buyBtn = document.getElementById('buy-btn');
+            
+            // Sell button: enabled when invested and haven't sold yet
+            sellBtn.disabled = !gameState.isInvested || gameState.hasSold;
+            
+            // Buy button: enabled when not invested, have sold, and haven't bought yet
+            buyBtn.disabled = gameState.isInvested || !gameState.hasSold || gameState.hasBought;
+        }
+
+        // Update message
+        function updateMessage(message) {
+            const messageElement = document.getElementById('character-message');
+            messageElement.style.opacity = '0';
+            
+            setTimeout(() => {
+                messageElement.textContent = message;
+                messageElement.style.opacity = '1';
+            }, 200);
+        }
+
+        // Update random message based on market condition
+        function updateRandomMessage() {
+            const currentPrice = gameState.currentPeriod.data[gameState.currentIndex];
+            const previousPrice = gameState.currentPeriod.data[Math.max(0, gameState.currentIndex - 10)];
+            
+            let category;
+            if (gameState.isInvested) {
+                if (currentPrice > previousPrice * 1.05) {
+                    category = 'rising';
+                } else if (currentPrice < previousPrice * 0.95) {
+                    category = 'falling';
+                } else {
+                    category = 'nervous';
+                }
+            } else {
+                if (currentPrice > previousPrice * 1.05) {
+                    category = 'rising';
+                } else {
+                    category = 'nervous';
+                }
+            }
+            
+            updateMessage(getRandomMessage(category));
+        }
+
+        // Sell action
+        function sell() {
+            if (!gameState.isInvested || gameState.hasSold) return;
+            
+            const currentPrice = gameState.currentPeriod.data[gameState.currentIndex];
+            gameState.sellPrice = currentPrice;
+            gameState.balance = gameState.shares * currentPrice;
+            gameState.isInvested = false;
+            gameState.hasSold = true;
+            
+            // Add marker to chart
+            addMarkerToChart(gameState.currentIndex, currentPrice, 'Sell', '#e74c3c');
+            
+            updateUI();
+            updateMessage(getRandomMessage('sold'));
+        }
+
+        // Buy action
+        function buy() {
+            if (gameState.isInvested || !gameState.hasSold || gameState.hasBought) return;
+            
+            const currentPrice = gameState.currentPeriod.data[gameState.currentIndex];
+            gameState.buyPrice = currentPrice;
+            gameState.shares = gameState.balance / currentPrice;
+            gameState.isInvested = true;
+            gameState.hasBought = true;
+            
+            // Add marker to chart
+            addMarkerToChart(gameState.currentIndex, currentPrice, 'Buy', '#27ae60');
+            
+            updateUI();
+            updateMessage(getRandomMessage('bought'));
+        }
+
+        // Add marker to chart
+        function addMarkerToChart(index, price, label, color) {
+            const dataset = {
+                label: label,
+                data: [{x: index, y: price}],
+                borderColor: color,
+                backgroundColor: color,
+                pointRadius: 8,
+                pointHoverRadius: 10,
+                showLine: false,
+                pointStyle: 'circle',
+                pointBorderWidth: 3,
+                pointBorderColor: '#fff'
+            };
+            
+            gameState.chart.data.datasets.push(dataset);
+            gameState.chart.update('none');
+        }
+
+        // End game
+        function endGame() {
+            clearInterval(gameState.animationInterval);
+            gameState.isAnimating = false;
+            
+            // Calculate final balance
+            const finalPrice = gameState.currentPeriod.data[gameState.currentPeriod.data.length - 1];
+            if (gameState.isInvested) {
+                gameState.balance = gameState.shares * finalPrice;
+            }
+            
+            // Calculate buy & hold strategy
+            const buyHoldBalance = 100 * finalPrice; // Started with 100 shares at price 100
+            
+            // Calculate performance
+            const yourReturn = ((gameState.balance - 10000) / 10000) * 100;
+            const buyHoldReturn = ((buyHoldBalance - 10000) / 10000) * 100;
+            const difference = gameState.balance - buyHoldBalance;
+            const didBetter = difference > 0;
+            
+            // Show results
+            showResults(yourReturn, buyHoldReturn, difference, didBetter, buyHoldBalance);
+        }
+
+        // Show results modal
+        function showResults(yourReturn, buyHoldReturn, difference, didBetter, buyHoldBalance) {
+            const resultContent = document.getElementById('result-content');
+            const resultClass = didBetter ? 'positive' : 'negative';
+            const performanceText = didBetter ? '시장을 이겼습니다! 🎉' : '시장에 졌습니다 😔';
+            
+            resultContent.innerHTML = `
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <h3 style="font-size: 24px; color: ${didBetter ? '#27ae60' : '#e74c3c'}">
+                        ${performanceText}
+                    </h3>
+                </div>
+                
+                <div class="result-row">
+                    <span class="result-label">당신의 전략:</span>
+                    <span class="result-value">${yourReturn >= 0 ? '+' : ''}${yourReturn.toFixed(2)}%</span>
+                </div>
+                
+                <div class="result-row">
+                    <span class="result-label">최종 금액:</span>
+                    <span class="result-value ${resultClass}">$${gameState.balance.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}</span>
+                </div>
+                
+                <div class="result-row">
+                    <span class="result-label">Buy & Hold 전략:</span>
+                    <span class="result-value">${buyHoldReturn >= 0 ? '+' : ''}${buyHoldReturn.toFixed(2)}%</span>
+                </div>
+                
+                <div class="result-row">
+                    <span class="result-label">Buy & Hold 금액:</span>
+                    <span class="result-value">$${buyHoldBalance.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}</span>
+                </div>
+                
+                <div class="result-row">
+                    <span class="result-label">차이:</span>
+                    <span class="result-value ${resultClass}">${difference >= 0 ? '+' : ''}$${difference.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}</span>
+                </div>
+                
+                <div style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+                    <p style="font-style: italic; color: #6c757d; text-align: center;">
+                        "${getRandomMessage(didBetter ? 'final_good' : 'final_bad')}"
+                        <br><strong>- Matt Phillips</strong>
+                    </p>
+                </div>
+            `;
+            
+            // Show period info
+            document.getElementById('period-info').textContent = gameState.currentPeriod.name;
+            
+            // Create full period chart
+            createFullPeriodChart();
+            
+            document.getElementById('result-modal').classList.add('show');
+        }
+
+        // Create full period chart showing the entire 10-year period
+        function createFullPeriodChart() {
+            const canvas = document.getElementById('fullPeriodChart');
+            if (!canvas) {
+                console.error('Full period chart canvas not found');
+                return;
+            }
+            
+            const ctx = canvas.getContext('2d');
+            
+            // Destroy existing chart if any
+            if (gameState.fullChart) {
+                gameState.fullChart.destroy();
+            }
+            
+            const allData = gameState.currentPeriod.data;
+            const labels = allData.map((_, index) => index);
+            
+            // Create datasets
+            const datasets = [{
+                label: 'S&P 500 전체 구간',
+                data: allData,
+                borderColor: '#95a5a6',
+                backgroundColor: 'rgba(149, 165, 166, 0.1)',
+                borderWidth: 2,
+                tension: 0.4,
+                pointRadius: 0,
+                fill: true
+            }];
+            
+            // Add markers for sell and buy points
+            if (gameState.hasSold && gameState.sellPrice) {
+                const sellIndex = gameState.chart.data.datasets.find(d => d.label === 'Sell')?.data[0]?.x;
+                if (sellIndex !== undefined) {
+                    datasets.push({
+                        label: 'Sell 지점',
+                        data: [{x: sellIndex, y: gameState.sellPrice}],
+                        borderColor: '#e74c3c',
+                        backgroundColor: '#e74c3c',
+                        pointRadius: 8,
+                        pointHoverRadius: 10,
+                        showLine: false,
+                        pointStyle: 'circle',
+                        pointBorderWidth: 3,
+                        pointBorderColor: '#fff'
+                    });
+                }
+            }
+            
+            if (gameState.hasBought && gameState.buyPrice) {
+                const buyIndex = gameState.chart.data.datasets.find(d => d.label === 'Buy')?.data[0]?.x;
+                if (buyIndex !== undefined) {
+                    datasets.push({
+                        label: 'Buy 지점',
+                        data: [{x: buyIndex, y: gameState.buyPrice}],
+                        borderColor: '#27ae60',
+                        backgroundColor: '#27ae60',
+                        pointRadius: 8,
+                        pointHoverRadius: 10,
+                        showLine: false,
+                        pointStyle: 'circle',
+                        pointBorderWidth: 3,
+                        pointBorderColor: '#fff'
+                    });
+                }
+            }
+            
+            // Highlight the played section
+            const playedEndIndex = gameState.currentIndex - 1;
+            const playedData = allData.slice(0, playedEndIndex + 1);
+            const playedLabels = playedData.map((_, index) => index);
+            
+            datasets.push({
+                label: '플레이한 구간',
+                data: playedData,
+                borderColor: '#3498db',
+                backgroundColor: 'rgba(52, 152, 219, 0.2)',
+                borderWidth: 3,
+                tension: 0.4,
+                pointRadius: 0,
+                fill: true
+            });
+            
+            gameState.fullChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 1000
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 15,
+                                font: {
+                                    size: 11
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.dataset.label.includes('지점')) {
+                                        return context.dataset.label + ': ' + context.parsed.y.toFixed(2);
+                                    }
+                                    return '가격: ' + context.parsed.y.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                maxTicksLimit: 10,
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        },
+                        y: {
+                            display: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toFixed(0);
+                                },
+                                font: {
+                                    size: 10
+                                }
+                            },
+                            beginAtZero: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // Restart game
+        function restartGame() {
+            document.getElementById('result-modal').classList.remove('show');
+            
+            // Destroy full chart
+            if (gameState.fullChart) {
+                gameState.fullChart.destroy();
+                gameState.fullChart = null;
+            }
+            
+            initGame();
+        }
+
+        // Event listeners
+        document.getElementById('sell-btn').addEventListener('click', sell);
+        document.getElementById('buy-btn').addEventListener('click', buy);
+        document.getElementById('restart-btn').addEventListener('click', restartGame);
+
+        // Add CSS transition for message
+        document.getElementById('character-message').style.transition = 'opacity 0.3s ease';
+
+        // Initialize game on load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, initializing game...');
+            
+            // Check if Chart.js is loaded
+            if (typeof Chart === 'undefined') {
+                console.error('Chart.js not loaded!');
+                alert('차트 라이브러리를 로드하는 중 오류가 발생했습니다. 페이지를 새로고침해주세요.');
+                return;
+            }
+            
+            initGame();
+        });
+    </script>
+</body>
+</html>
